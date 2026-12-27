@@ -209,6 +209,29 @@ export interface RankingEntry {
   recordedAt: Date;
 }
 
+// ========== レースリザルト（着順＝規定周回完走＋累積タイム順） ==========
+// backend の RaceResultEntry / RaceSessionInfo とミラー。
+
+export interface RaceResultEntry {
+  rank: number;
+  driverName: string;
+  vehicle: string | null;
+  zekken: string | null;
+  lapsDone: number;
+  targetLaps: number;
+  finished: boolean;
+  totalTimeMs: number;
+  totalTimeStr: string;
+  gapStr: string;
+  lastRecordedAt: string;
+}
+
+export interface RaceSessionInfo {
+  sessionId: string;
+  sessionName: string | null;
+  lapCount: number;
+}
+
 // ========== 認証関連 ==========
 
 export interface LoginRequest {

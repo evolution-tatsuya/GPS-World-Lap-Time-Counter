@@ -143,6 +143,31 @@ export interface RankingEntry {
   recordedAt: Date;
 }
 
+// ========== レースリザルト（着順＝規定周回完走＋累積タイム順） ==========
+// ベストラップ順ランキング(RankingEntry)とは別物。
+// レース専用セッションのラップから、規定周回を完走したドライバーを累積タイム昇順で着順表示する。
+
+export interface RaceResultEntry {
+  rank: number;
+  driverName: string;
+  vehicle: string | null;
+  zekken: string | null;
+  lapsDone: number; // 正式ラップ数（アウトラップ除外・fromLapNumber適用後）
+  targetLaps: number; // 規定周回数
+  finished: boolean; // 規定周回を完走したか
+  totalTimeMs: number; // 累積タイム（正式ラップのlapTimeMs合算）
+  totalTimeStr: string; // 表示用 (例: "12:34.567")
+  gapStr: string; // トップとの差。完走者="+M:SS.mmm"、未完走者="+Nラップ"、トップ="-"
+  lastRecordedAt: Date; // 最終ラップのサーバー保存時刻（同一周回での順位近似に使用）
+}
+
+// レースリザルト画面のセッション選択用
+export interface RaceSessionInfo {
+  sessionId: string;
+  sessionName: string | null;
+  lapCount: number; // そのセッションの全ラップ数（アウトラップ含む）
+}
+
 // ========== 認証関連 ==========
 
 export interface LoginRequest {
