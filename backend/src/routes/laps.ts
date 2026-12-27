@@ -6,6 +6,25 @@ import { requireSession, requireOrganizer } from '../middleware/auth';
 import { LapCreateInput, RankingEntry, RaceSessionInfo } from '../types';
 import { hasActiveGrant } from '../utils/subscription';
 import { computeRaceResult } from '../utils/raceResult';
+import { formatLapTime } from '../utils/formatTime';
+
+/**
+ * 保存前にラップタイムをサーバ側で正規化する。
+ * - lapTimeMs は必ず整数に丸める（Int列・小数混入防止）。
+ * - 実タイム(>0)の lapTimeStr はサーバ側で再生成し、1000分の1秒(ms3桁)に統一する
+ *   （クライアント送信文字列に余計な桁が混じっても、保存値は常に正しい整形になる）。
+ * - アウトラップ等(lapTimeMs<=0)はタイムではないので、送信された表示文字列をそのまま尊重する。
+ */
+function normalizeLapTime(
+  lapTimeMs: number,
+  lapTimeStr: string,
+): { lapTimeMs: number; lapTimeStr: string } {
+  const roundedMs = Math.round(lapTimeMs);
+  if (roundedMs > 0) {
+    return { lapTimeMs: roundedMs, lapTimeStr: formatLapTime(roundedMs) };
+  }
+  return { lapTimeMs: roundedMs, lapTimeStr };
+}
 
 const router = Router();
 
@@ -45,6 +64,9 @@ router.post('/', requireSession, async (req: Request, res: Response) => {
       select: { sportCategory: true },
     });
 
+    // タイムをサーバ側で正規化（1000分の1秒=ms3桁に統一・Int列向けに丸め）
+    const norm = normalizeLapTime(lapTimeMs, lapTimeStr);
+
     // ラップ記録作成
     const lap = await prisma.lap.create({
       data: {
@@ -54,8 +76,8 @@ router.post('/', requireSession, async (req: Request, res: Response) => {
         vehicleOrGear: req.session.vehicle || undefined,
         sportCategory: event?.sportCategory || 'CAR', // イベントのカテゴリ、無ければ車
         lapNumber,
-        lapTimeMs,
-        lapTimeStr,
+        lapTimeMs: norm.lapTimeMs,
+        lapTimeStr: norm.lapTimeStr,
         sessionId: sessionId || undefined,
         sessionName: sessionName || undefined,
         zekken: zekken || undefined,
@@ -125,6 +147,9 @@ router.post('/personal', requireSession, async (req: Request, res: Response) => 
       return;
     }
 
+    // タイムをサーバ側で正規化（1000分の1秒=ms3桁に統一・Int列向けに丸め）
+    const norm = normalizeLapTime(lapTimeMs, lapTimeStr);
+
     const lap = await prisma.lap.create({
       data: {
         eventId: null,
@@ -134,8 +159,8 @@ router.post('/personal', requireSession, async (req: Request, res: Response) => 
         vehicleOrGear: vehicle || undefined,
         sportCategory: 'CAR',
         lapNumber,
-        lapTimeMs,
-        lapTimeStr,
+        lapTimeMs: norm.lapTimeMs,
+        lapTimeStr: norm.lapTimeStr,
         sessionId: sessionId || undefined,
         sessionName: sessionName || undefined,
         zekken: zekken || undefined,
