@@ -571,6 +571,17 @@ export default function Measurement() {
         ランキングを見る
       </Button>
 
+      {/* レースリザルト（着順）ボタン */}
+      <Button
+        fullWidth
+        variant="outlined"
+        size="large"
+        sx={{ mt: 1.5 }}
+        onClick={() => navigate('/race-result')}
+      >
+        レースリザルト（着順）を見る
+      </Button>
+
       {/* ライブダッシュボード（別タブ: 配信を止めずに映像/順位/ラップを見る） */}
       <Button
         fullWidth

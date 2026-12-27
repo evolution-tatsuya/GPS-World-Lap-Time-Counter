@@ -14,6 +14,7 @@ import Register from './pages/Register';
 import Subscribe from './pages/Subscribe';
 import Measurement from './pages/Measurement';
 import Ranking from './pages/Ranking';
+import RaceResult from './pages/RaceResult';
 import Dashboard from './pages/Dashboard';
 import EventDetail from './pages/EventDetail';
 import LiveMap from './pages/LiveMap';
@@ -96,6 +97,7 @@ function App() {
             <Route path="/register" element={<Register />} />
             <Route path="/measurement" element={<Measurement />} />
             <Route path="/ranking" element={<Ranking />} />
+            <Route path="/race-result" element={<RaceResult />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/personal" element={<PersonalMeasurement />} />

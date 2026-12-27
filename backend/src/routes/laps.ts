@@ -3,8 +3,9 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../index';
 import { requireSession, requireOrganizer } from '../middleware/auth';
-import { LapCreateInput, RankingEntry } from '../types';
+import { LapCreateInput, RankingEntry, RaceSessionInfo } from '../types';
 import { hasActiveGrant } from '../utils/subscription';
+import { computeRaceResult } from '../utils/raceResult';
 
 const router = Router();
 
@@ -585,6 +586,100 @@ router.get('/best/:eventId', async (req: Request, res: Response) => {
     res.json(bestLap);
   } catch (error) {
     console.error('Get best lap error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// ========== レースリザルト（着順＝規定周回完走＋累積タイム順） ==========
+
+/**
+ * GET /api/laps/race-sessions/:eventId
+ * レースリザルト画面のセッション選択用。
+ * そのイベントのラップからセッション(sessionId)一覧をラップ数付きで返す。
+ * sessionId が null のラップは選択対象外のため除外する。
+ */
+router.get('/race-sessions/:eventId', async (req: Request, res: Response) => {
+  try {
+    const eventId = Array.isArray(req.params.eventId) ? req.params.eventId[0] : req.params.eventId;
+
+    const laps = await prisma.lap.findMany({
+      where: { eventId, sessionId: { not: null } },
+      select: { sessionId: true, sessionName: true, recordedAt: true },
+      orderBy: { recordedAt: 'asc' },
+    });
+
+    // セッションごとにラップ数を集計（最初に出現した sessionName を採用）
+    const bySession = new Map<string, RaceSessionInfo>();
+    for (const lap of laps) {
+      const sid = lap.sessionId as string; // where句で null は除外済み
+      const existing = bySession.get(sid);
+      if (!existing) {
+        bySession.set(sid, {
+          sessionId: sid,
+          sessionName: lap.sessionName ?? null,
+          lapCount: 1,
+        });
+      } else {
+        existing.lapCount += 1;
+      }
+    }
+
+    // 新しいセッションを上に（recordedAt降順＝最後に出現した順）
+    const sessions = Array.from(bySession.values()).reverse();
+    res.json(sessions);
+  } catch (error) {
+    console.error('Get race sessions error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+/**
+ * GET /api/laps/race-result/:eventId?sessionId=&targetLaps=8&fromLapNumber=
+ * レースの着順リザルトを取得する。
+ * - sessionId: 指定時はそのセッションのみ集計（1本目/2本目と混ざらないようにする）
+ * - targetLaps: 規定周回数（既定8）
+ * - fromLapNumber: 指定時はこの lapNumber 以上の正式ラップのみ対象（フォーメーション/試走の現場除外用）
+ */
+router.get('/race-result/:eventId', async (req: Request, res: Response) => {
+  try {
+    const eventId = Array.isArray(req.params.eventId) ? req.params.eventId[0] : req.params.eventId;
+    const sessionId = typeof req.query.sessionId === 'string' ? req.query.sessionId : undefined;
+
+    // targetLaps（既定8、1以上の整数のみ受理）
+    let targetLaps = 8;
+    if (typeof req.query.targetLaps === 'string') {
+      const parsed = parseInt(req.query.targetLaps, 10);
+      if (Number.isFinite(parsed) && parsed >= 1) targetLaps = parsed;
+    }
+
+    // fromLapNumber（任意、1以上の整数のみ受理）
+    let fromLapNumber: number | undefined;
+    if (typeof req.query.fromLapNumber === 'string' && req.query.fromLapNumber !== '') {
+      const parsed = parseInt(req.query.fromLapNumber, 10);
+      if (Number.isFinite(parsed) && parsed >= 1) fromLapNumber = parsed;
+    }
+
+    const laps = await prisma.lap.findMany({
+      where: {
+        eventId,
+        ...(sessionId ? { sessionId } : {}),
+      },
+      select: {
+        userId: true,
+        participantName: true,
+        vehicleOrGear: true,
+        zekken: true,
+        lapNumber: true,
+        lapTimeMs: true,
+        recordedAt: true,
+      },
+      orderBy: { lapNumber: 'asc' },
+    });
+
+    const result = computeRaceResult(laps, targetLaps, fromLapNumber);
+    res.json(result);
+  } catch (error) {
+    console.error('Get race result error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
