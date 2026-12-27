@@ -45,6 +45,11 @@ describe('formatTotalTime', () => {
     expect(formatTotalTime(61000)).toBe('1:01.000');
     expect(formatTotalTime(754567)).toBe('12:34.567');
   });
+
+  it('小数ms混入時も3桁に丸める', () => {
+    expect(formatTotalTime(1234.209)).toBe('0:01.234');
+    expect(formatTotalTime(1234.9)).toBe('0:01.235');
+  });
 });
 
 describe('computeRaceResult', () => {

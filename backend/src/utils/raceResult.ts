@@ -23,10 +23,12 @@ export interface RaceLapInput {
  */
 export function formatTotalTime(ms: number): string {
   if (ms <= 0) return '0:00.000';
-  const totalSeconds = Math.floor(ms / 1000);
+  // ミリ秒は必ず整数に丸めてから整形する（1000分の1秒=3桁で固定。小数ms混入時の余計な桁を防ぐ）。
+  const roundedMs = Math.round(ms);
+  const totalSeconds = Math.floor(roundedMs / 1000);
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
-  const millis = ms % 1000;
+  const millis = roundedMs % 1000;
   return `${minutes}:${String(seconds).padStart(2, '0')}.${String(millis).padStart(3, '0')}`;
 }
 
