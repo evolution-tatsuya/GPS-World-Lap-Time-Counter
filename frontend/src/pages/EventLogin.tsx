@@ -14,6 +14,7 @@ import {
 import { useAuthStore } from '../stores/authStore';
 import { apiClient } from '../api/client';
 import LanguageSwitcher from '../components/LanguageSwitcher';
+import { saveEventCredentials } from '../utils/eventCredentials';
 import type { EventLoginResponse } from '../types';
 
 export default function EventLogin() {
@@ -44,14 +45,22 @@ export default function EventLogin() {
     setLoading(true);
 
     try {
+      const normalizedCode = (codeRef.current?.value ?? '').trim().toUpperCase();
       const response = await apiClient.post<EventLoginResponse>('/auth/event-login', {
-        eventCode: (codeRef.current?.value ?? '').trim().toUpperCase(),
+        eventCode: normalizedCode,
         driverName,
         vehicle: vehicle || undefined,
         zekken: zekken.trim(),
       });
 
       setEventSession(response.event, driverName, vehicle);
+      // PWA完全終了でCookieが揮発しても自動再ログインできるよう、参加情報を端末に控える。
+      saveEventCredentials({
+        eventCode: normalizedCode,
+        driverName,
+        vehicle,
+        zekken: zekken.trim(),
+      });
       navigate('/measurement');
     } catch (err) {
       setError(err instanceof Error ? err.message : t('eventLogin.failed'));
