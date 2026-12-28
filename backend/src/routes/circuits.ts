@@ -19,11 +19,16 @@ router.get('/', async (req: Request, res: Response) => {
     const country = typeof req.query.country === 'string' ? req.query.country : undefined;
     const state = typeof req.query.state === 'string' ? req.query.state : undefined;
 
+    // 公開一覧は「承認済み(APPROVED)かつ公開(isPublic)」のコースのみ返す。
+    // 未承認(PENDING/REJECTED)コースを個人計測/イベント作成の選択肢に出すと、
+    // 選べても保存時に403になる(ラップ保存・イベント作成は承認済みコース限定)ため。
+    // ※ 承認管理用の全件一覧は GET /api/admin/courses(status絞り可)が担う。
     const circuits = await prisma.course.findMany({
       where: {
         ...(country && { country }),
         ...(state && { state }),
-        isPublic: true
+        isPublic: true,
+        approvalStatus: 'APPROVED'
       },
       orderBy: { name: 'asc' }
     });
