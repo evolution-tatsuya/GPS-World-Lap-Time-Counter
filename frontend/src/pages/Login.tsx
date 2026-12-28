@@ -26,7 +26,8 @@ export default function Login() {
   // ログイン後の遷移先。トップの「個人で計測」から来た場合は /personal、
   // 通常（運営者ログイン）は /dashboard。許可リストで外部/不正遷移を防ぐ。
   const requested = (location.state as { redirect?: string } | null)?.redirect;
-  const redirectTo = requested === '/personal' ? '/personal' : '/dashboard';
+  const isPersonal = requested === '/personal';
+  const redirectTo = isPersonal ? '/personal' : '/dashboard';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -60,8 +61,15 @@ export default function Login() {
       </Box>
 
       <Typography variant="h4" component="h1" gutterBottom>
-        {t('login.title')}
+        {isPersonal ? t('login.titlePersonal') : t('login.title')}
       </Typography>
+
+      {/* 個人計測から来た人向けの案内（「運営者」表示で戸惑わないように） */}
+      {isPersonal && (
+        <Alert severity="info" sx={{ mt: 1 }}>
+          {t('login.personalHint')}
+        </Alert>
+      )}
 
       <Box component="form" onSubmit={handleSubmit} sx={{ mt: 3 }}>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
