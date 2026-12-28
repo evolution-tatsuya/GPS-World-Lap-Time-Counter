@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import type { User, EventWithCircuit } from '../types';
 import { apiClient } from '../api/client';
+import { loadEventCredentials, clearEventCredentials } from '../utils/eventCredentials';
 
 interface AuthState {
   // 運営者認証
@@ -73,13 +74,39 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         });
       }
     } catch {
-      // セッションなし（401等）は正常系。何もしない。
+      // サーバーにセッションが無い（Cookie失効/未ログイン）。
+      // iOS PWAの完全終了でCookieが揮発したケースを想定し、端末に控えた参加情報があれば
+      // 透過的に再ログインを試みる（ドライバーが名前等を入れ直さずに計測を再開できる）。
+      const creds = loadEventCredentials();
+      if (creds) {
+        try {
+          const res = await apiClient.post<{ event: EventWithCircuit }>('/auth/event-login', {
+            eventCode: creds.eventCode,
+            driverName: creds.driverName,
+            vehicle: creds.vehicle || undefined,
+            zekken: creds.zekken || undefined,
+          });
+          set({
+            event: res.event,
+            driverName: creds.driverName,
+            vehicle: creds.vehicle || null,
+          });
+        } catch {
+          // 再ログイン不可（受付時間外・イベント終了・コード無効等）。
+          // 古い控えは無効なのでクリアし、通常の未ログイン状態に戻す。
+          clearEventCredentials();
+        }
+      }
     } finally {
       set({ restoring: false });
     }
   },
 
-  logout: () => set({ user: null, event: null, driverName: null, vehicle: null, impersonating: false }),
+  logout: () => {
+    // 意図的なログアウトでは自動再ログインの控えも消す（次回起動で勝手に復帰しないように）。
+    clearEventCredentials();
+    set({ user: null, event: null, driverName: null, vehicle: null, impersonating: false });
+  },
 
   isAuthenticated: () => {
     const state = get();
