@@ -8,6 +8,17 @@
 
 body {
   margin: 0;
+  /*
+   * iOSのホーム画面PWA(standalone)は viewport-fit=cover で画面最上部まで使うため、
+   * セーフエリア(時計・ノッチ・ダイナミックアイランド、下部のホームバー)ぶんの余白を確保する。
+   * これがないと各画面のヘッダー(戻るボタン等)が時計と重なってタップできない。
+   */
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  box-sizing: border-box;
+  min-height: 100vh;
 }
 
 /* フォントのアンチエイリアスなど、色に影響しない描画設定のみ残す */
