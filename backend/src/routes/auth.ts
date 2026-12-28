@@ -6,7 +6,7 @@ import { prisma } from '../index';
 import { LoginRequest, EventLoginRequest } from '../types';
 import { formatCourseLines } from '../utils/formatCourse';
 import { isJoinWindowOpen } from '../utils/eventWindow';
-import { canUsePaidFeatures } from '../utils/subscription';
+import { hasActiveGrant } from '../utils/subscription';
 import { requireSession } from '../middleware/auth';
 
 const router = Router();
@@ -194,7 +194,10 @@ router.post('/login', async (req: Request, res: Response) => {
         subscriptionPlan: user.subscriptionPlan,
         subscriptionStatus: user.subscriptionStatus,
         subscriptionUntil: user.subscriptionUntil,
-        canUsePaid: canUsePaidFeatures(user)
+        // 個人機能が使えるか。EC連携(SubscriptionGrant)・プロモ・旧手動サブスクを
+        // すべて見る hasActiveGrant('PERSONAL') で判定する（旧 canUsePaidFeatures は
+        // Grant を見ず、EC経由で権限を得たユーザーが /personal に入れない不整合があった）。
+        canUsePaid: await hasActiveGrant(user.id, 'PERSONAL')
       }
     });
   } catch (error) {
@@ -311,7 +314,8 @@ router.get('/session', async (req: Request, res: Response) => {
           subscriptionPlan: user.subscriptionPlan,
           subscriptionStatus: user.subscriptionStatus,
           subscriptionUntil: user.subscriptionUntil,
-          canUsePaid: canUsePaidFeatures(user)
+          // 個人機能が使えるか。EC連携(SubscriptionGrant)も見る hasActiveGrant で判定。
+          canUsePaid: await hasActiveGrant(user.id, 'PERSONAL')
         }
       });
     } else if (req.session.eventId) {
