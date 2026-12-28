@@ -1,6 +1,6 @@
 // イベントコードログインページ
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -21,6 +21,17 @@ export default function EventLogin() {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const setEventSession = useAuthStore((state) => state.setEventSession);
+  // 既に参加セッションがある場合（アプリ起動時の自動再ログインが成功した場合を含む）は
+  // 計測画面へ自動で進める。PWAは /event-login で起動するため、これが無いと
+  // 自動再ログインに成功しても参加フォームに留まってしまう。
+  const event = useAuthStore((state) => state.event);
+  const restoring = useAuthStore((state) => state.restoring);
+
+  useEffect(() => {
+    if (!restoring && event) {
+      navigate('/measurement', { replace: true });
+    }
+  }, [restoring, event, navigate]);
 
   // イベントコードは uncontrolled（value を渡さず ref から読む）。
   // controlled + onChange の toUpperCase 差し替えは、iOSの予測変換と併さって
