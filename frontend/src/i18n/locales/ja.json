@@ -30,7 +30,7 @@
     "submitting": "ログイン中…",
     "register": "アカウント登録はこちら",
     "failed": "ログインに失敗しました",
-    "titlePersonal": "ログイン / アカウント登録",
+    "titlePersonal": "ログイン",
     "personalHint": "個人で計測するにはログインが必要です。はじめての方は「アカウント登録はこちら」から登録してください。"
   },
   "eventLogin": {
