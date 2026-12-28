@@ -30,7 +30,7 @@
     "submitting": "로그인 중…",
     "register": "계정 등록하기",
     "failed": "로그인에 실패했습니다",
-    "titlePersonal": "로그인 / 계정 등록",
+    "titlePersonal": "로그인",
     "personalHint": "개인 측정을 사용하려면 로그인이 필요합니다. 처음이시라면 아래 ‘계정 등록’을 눌러 등록하세요."
   },
   "eventLogin": {
