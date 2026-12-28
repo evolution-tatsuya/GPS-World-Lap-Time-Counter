@@ -159,10 +159,20 @@ export default function EventLogin() {
           {loading ? t('eventLogin.joining') : t('eventLogin.join')}
         </Button>
 
+        {/* 観戦・運営の導線（PWAはこの画面から起動するため、参加者以外もここから移動できる） */}
+        <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
+          <Button fullWidth variant="outlined" onClick={() => navigate('/gallery')}>
+            観戦する
+          </Button>
+          <Button fullWidth variant="outlined" onClick={() => navigate('/login')}>
+            運営者ログイン
+          </Button>
+        </Box>
+
         <Button
           fullWidth
           onClick={() => navigate('/')}
-          sx={{ mt: 2 }}
+          sx={{ mt: 1 }}
         >
           {t('common.back')}
         </Button>
