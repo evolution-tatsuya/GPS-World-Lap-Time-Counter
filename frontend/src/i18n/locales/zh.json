@@ -29,7 +29,9 @@
     "submit": "登录",
     "submitting": "登录中…",
     "register": "注册账号",
-    "failed": "登录失败"
+    "failed": "登录失败",
+    "titlePersonal": "登录 / 注册",
+    "personalHint": "使用个人计时需要登录。首次使用请点击下方“注册账号”。"
   },
   "eventLogin": {
     "title": "加入活动",

@@ -29,7 +29,9 @@
     "submit": "Log in",
     "submitting": "Logging in…",
     "register": "Create an account",
-    "failed": "Login failed"
+    "failed": "Login failed",
+    "titlePersonal": "Log in / Sign up",
+    "personalHint": "Log in to use personal measurement. New here? Tap “Create an account” below."
   },
   "eventLogin": {
     "title": "Join Event",
