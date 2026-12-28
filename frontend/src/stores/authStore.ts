@@ -78,7 +78,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // iOS PWAの完全終了でCookieが揮発したケースを想定し、端末に控えた参加情報があれば
       // 透過的に再ログインを試みる（ドライバーが名前等を入れ直さずに計測を再開できる）。
       const creds = loadEventCredentials();
-      if (creds) {
+      // 別イベントのQR/URL(?code=)で開かれた場合は、古い控えで自動再ログインしない。
+      // （前回イベントの名前等が新イベントに復元されるのを防ぐ。URLの新コードを優先する）
+      const urlCode = new URLSearchParams(window.location.search)
+        .get('code')?.trim().toUpperCase().slice(0, 6);
+      const codeMismatch = !!urlCode && !!creds && creds.eventCode.toUpperCase() !== urlCode;
+      if (creds && !codeMismatch) {
         try {
           const res = await apiClient.post<{ event: EventWithCircuit }>('/auth/event-login', {
             eventCode: creds.eventCode,

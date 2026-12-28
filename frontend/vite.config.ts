@@ -18,7 +18,11 @@ export default defineConfig({
         background_color: '#131313',
         display: 'standalone',
         orientation: 'portrait',
-        start_url: '/',
+        // ホーム画面に追加したPWAは、Safariとは別の空ストレージで起動する(iOS)。
+        // 完全終了後もイベントコードを引き継げるよう、起動先を参加画面にする。
+        // QR(/event-login?code=XXXXXX)から追加すれば、起動URLにコードが焼かれ自動入力される。
+        // 観戦・運営は参加画面内の導線から各ページへ移動できる。
+        start_url: '/event-login',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
